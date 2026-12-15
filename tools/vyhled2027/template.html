@@ -60,6 +60,12 @@ tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
 .deal small{color:var(--mut)}
 .bar{height:6px;background:var(--b2);border-radius:3px;margin-top:2px}
 button{font:600 14px Inter,sans-serif;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:38px}
+.ph{display:inline-block;background:#FFF4E5;color:#8A4B00;border:1px dashed #E8A13A;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:600}
+.stack{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--line);margin:4px 0 2px}
+.stack i{display:block;height:100%}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px;background:var(--card);color:var(--mut)}
+.tag.x{background:#FFF4E5;color:#8A4B00}
+.note{font-size:13px;color:var(--mut);margin:6px 0 0}
 .met{background:var(--hd);color:#dfe2f2;padding:30px 0 40px;margin-top:44px}
 .met h2{color:#fff;margin-top:0}
 .met ol{padding-left:20px;max-width:900px}.met li{margin:0 0 10px;font-size:15px}
@@ -83,25 +89,42 @@ button{font:600 14px Inter,sans-serif;padding:8px 12px;border-radius:8px;border:
 <h2>EBITDA po měsících</h2>
 <p class="sub">Skupina, v M Kč. Modrá = kladný měsíc, červená = ztrátový. Čára = kumulace od ledna.</p>
 <div class="chart" id="c1"><svg id="s1" height="300"></svg><div class="tip" id="t1"></div></div>
+<h2>Firmy zvlášť</h2>
+<p class="sub">Každá firma s vlastní EBITDA a vlastním plánem. Ztrátová firma se ve skupinovém čísle neztratí. Plán po firmách zatím chybí, dá se zadat přímo do tabulky (platí v tomto prohlížeči).</p>
+<div class="scroll"><table id="tbF"></table></div>
 <h2>Marže z CRM proti nákladům</h2>
 <p class="sub">Marže zakázek (výnosy − externí náklady v CRM) proti provozním nákladům. Expinit a SK vstupují jako hotová EBITDA a v tomto grafu nejsou.</p>
 <div class="chart" id="c2"><svg id="s2" height="300"></svg><div class="tip" id="t2"></div></div>
 <div class="lg"><span><i style="background:var(--b)"></i>Marže zavázaná</span><span><i style="background:var(--b2)"></i>Potenciál (vážený)</span><span><i style="background:var(--ink);height:3px"></i>Provozní náklady</span></div>
 <h2>Tabulka po měsících</h2>
 <div class="scroll"><table id="tb"></table></div>
+<h2>Opakované a projektové výnosy</h2>
+<p class="sub">Zavázané výnosy 2027 podle příznaku pravidelné fakturace v CRM (servisní smlouvy, provoz, licence). Opakovaná marže je jistota roku a zvyšuje hodnotu firmy, projekty se musí každý rok prodat znovu.</p>
+<div id="rec"></div>
+<h2>Koncentrace zákazníků</h2>
+<p class="sub">Podíl zavázané marže 2027 (Algotech + MyCom) podle zákazníka a podíl největších potenciálních obchodů na celém potenciálu.</p>
+<div class="cols" id="konc"></div>
+<div class="scroll" style="margin-top:12px"><table id="tbTop"></table></div>
 <h2>Potenciální obchody 2027</h2>
 <p class="sub">Zaškrtnuté obchody se započítají, když je nahoře zapnutý potenciál. Algotech, seskupeno po obchodnících, roční marže 2027 bez váhy.</p>
 <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><input type="search" id="q" placeholder="Hledat obchod…" style="width:220px"><button id="bAll">Zaškrtnout vše</button><button id="bNone">Odškrtnout vše</button><label><input type="checkbox" id="myPot"> MyCom potenciál <span id="myPotV"></span></label></div>
+<div class="box" id="own" style="margin-bottom:12px"></div>
 <div id="deals"></div>
+<h2>Po střediscích</h2>
+<p class="sub">Zavázaná marže 2027 podle střediska na řádku milníku v CRM. Rozpad podle center HORIZONT a náklady po střediscích přijdou s plánem 2027.</p>
+<div class="scroll"><table id="tbD"></table></div>
 <h2>Jaká data chybí</h2>
 <p class="sub">Co model zatím jen odhaduje. Čím víc z toho doplníme, tím je výhled přesnější.</p>
 <div class="miss">
-<div class="hi"><b>Expinit</b>Nemá CRM ani výhled zakázek. EBITDA 2027 je jen výhled 2026 přenesený do 2027 (ruční vstup).</div>
+<div class="hi"><b>Expinit</b>Smlouvy se od 15. 12. 2026 zakládají do CRM (zatím jen výnosy, bez nákladů). EBITDA 2027 je proto dál ruční vstup podle výhledu 2026.</div>
 <div class="hi"><b>ALGOTECH SK</b>Není v Power BI ani v CRM. EBITDA 2027 je ruční vstup podle odhadu 2026.</div>
 <div><b>Rozpočet nákladů 2027</b>Neexistuje, model bere provozní náklady 2026. Plánované nábory, mzdový růst a úspory je třeba zadat ručně (růst nákladů %).</div>
 <div><b>Listopad a prosinec 2026</b>Náklady 11–12/2026 jsou zatím průměr 1–10. Doplní se z Power BI po uzávěrce.</div>
 <div><b>MyCom náklady</b>Dopočtené jako marže CRM 2026 minus výhled EBITDA 2026, ne z účetnictví.</div>
-<div><b>Měsíční plán EBITDA 2027</b>Známe jen roční plán skupiny, ne rozpad po měsících a firmách.</div>
+<div class="hi"><b>Plán EBITDA 2027 po firmách</b>Známe jen plán skupiny 55,6 M. Plán MyComu, Algotechu, Expinitu a SK chybí, MyCom proto nejde porovnat s cílem.</div>
+<div class="hi"><b>Lidé: FTE a osobní náklady 2026</b>Počet lidí a mzdové náklady nejsou v modelu. Páky „počet lidí“ a „stop zvyšování mezd“ zatím počítají s odhadem podílu osobních nákladů.</div>
+<div><b>Střediska podle HORIZONT</b>Chybí mapování středisek CRM na centra HORIZONT a náklady po centrech. Bez nich nejde nastavit kompenzace ani scorecard vedoucích.</div>
+<div><b>Měsíční plán EBITDA 2027</b>Známe jen roční plán skupiny, ne rozpad po měsících.</div>
 </div>
 <h2>Předpoklady nákladů</h2>
 <p class="sub">Výchozí hodnoty jsou ruční konfigurace (náklady 2026). Změna platí jen v tomto prohlížeči.</p>
@@ -115,6 +138,10 @@ button{font:600 14px Inter,sans-serif;padding:8px 12px;border-radius:8px;border:
 <li><b>Marže 2027</b> pochází ze SugarCRM, modul RC_RevenueCosts, rok 2027: výnosové minus nákladové řádky (value_c). Zavázaná = Vyfakturovaný, Dohad, Vyhraný, Před uzavřením. Prohrané se nepočítají. Algotech a MyCom se dělí podle střediska na řádku milníku. Marže v CRM obsahuje jen externí náklady, mzdy jsou v provozních nákladech.</li>
 <li><b>Potenciál</b> = milníky ve stavu Potenciální, bez pravděpodobnosti z CRM. Do výsledku jde jen při zapnutém přepínači a vynásobený zvolenou váhou. Obchod = účet + název obchodu, všechny jeho milníky.</li>
 <li><b>Provozní náklady Algotechu</b> = OVERHEADS ∪ PRONAK z Heliosu (účetní deník, bez 55x odpisů, 56x finančních, 59x daní) plus ostatní položky tř. 5+6, po měsících 2026. Měsíce 1–10 jsou skutečnost, 11–12 průměr. Od nich se odečítá odhad Rozvoje 085 a přičítá zvolený růst nákladů.</li>
+<li><b>Opakované výnosy</b> = milníky s příznakem pravidelné fakturace (měsíční, kvartální, roční). Marže se mezi opakovanou a projektovou dělí podle podílu výnosů u každého zákazníka a střediska, protože nákladové milníky příznak nemají.</li>
+<li><b>Koncentrace</b> = marže po zákazníkovi milníku (zákazník na fakturačním milníku), bez Expinitu, protože jeho náklady v CRM nejsou. Potenciál = podíl největších obchodů na celkovém potenciálu Algotechu.</li>
+<li><b>Vlastník potenciálu</b> = přiřazený uživatel milníku. Kdo je obchodník a kdo odborník, určuje seznam v konfiguraci.</li>
+<li><b>Páky nákladů</b>: provozní náklady se dělí na osobní (podíl z konfigurace, jinak odhad) a ostatní. Osobní náklady se násobí změnou počtu lidí a růstem mezd, ostatní zvoleným růstem ostatních nákladů. Výchozí stav je kopie 2026 bez růstu.</li>
 <li><b>Varianta „kalibrace“</b>: roční náklady Algotechu = marže CRM 2026 − výhled EBITDA 2026, rozložené podle měsíčního profilu 2026. Vyrovnává rozdíl mezi marží v CRM a v Heliosu.</li>
 <li><b>MyCom</b>: náklady = marže CRM 2026 − výhled EBITDA 2026, rovnoměrně po měsících. <b>Expinit a ALGOTECH SK</b>: ruční EBITDA 2027 rovnoměrně po měsících. Geomant-Algotech Zrt. není součástí skupiny.</li>
 <li><b>Aktualizace</b>: marže a potenciál se každý pracovní den ráno načítají z CRM automaticky. Náklady a ruční vstupy se mění jen ručně v konfiguraci. Plán EBITDA 2027 skupiny je <span id="planT"></span> M Kč.</li>
@@ -126,8 +153,10 @@ button{font:600 14px Inter,sans-serif;padding:8px 12px;border-radius:8px;border:
 const D=__DATA__,C=D.cfg;
 const MN=['led','úno','bře','dub','kvě','čvn','čvc','srp','zář','říj','lis','pro'];
 const PLAN=C.plan_ebitda_2027_M;
-const DEF={pot:false,w:100,cil:C.cil_default_M??PLAN,ent:{alg:true,myc:true,exp:true,sk:true},off:{},myPot:true,mode:'helios',rozvoj:C.alg_rozvoj_M_mes,inf:C.rust_nakladu_pct||0,mycN:C.myc_naklady_M_rok,expE:C.exp_ebitda_M,expG:0,skE:C.sk_ebitda_M};
-const CK=['cil','rozvoj','inf','mycN','expE','skE','mode','expG'],sig=JSON.stringify(C);
+const OSP0=C.osobni_podil_pct??(C.osobni_naklady_alg_2026_M?null:75),OSPodhad=C.osobni_podil_pct==null&&!C.osobni_naklady_alg_2026_M;
+const NEOB=C.neobchodnici||['Petr Loužecký','Josef Pavlis'],PF=C.plan_firmy_2027_M||{};
+const DEF={pot:false,w:100,cil:C.cil_default_M??PLAN,ent:{alg:true,myc:true,exp:true,sk:true},off:{},myPot:true,mode:'helios',rozvoj:C.alg_rozvoj_M_mes,inf:C.rust_nakladu_pct||0,mycN:C.myc_naklady_M_rok,expE:C.exp_ebitda_M,expG:0,skE:C.sk_ebitda_M,osp:OSP0,fte:0,mzdy:C.rust_mezd_2027_pct||0,stop:false,plany:{alg:PF.alg??null,myc:PF.myc??null,exp:PF.exp??null,sk:PF.sk??null}};
+const CK=['cil','rozvoj','inf','mycN','expE','skE','mode','expG','osp','mzdy','plany'],sig=JSON.stringify(C);
 let S;try{const L=JSON.parse(localStorage.getItem('ebitda27')||'{}');if(L.sig!==sig)CK.forEach(k=>delete L[k]);S=Object.assign(structuredClone(DEF),L)}catch(e){S=structuredClone(DEF)}
 const save=()=>{try{localStorage.setItem('ebitda27',JSON.stringify({...S,sig}))}catch(e){}};
 const $=id=>document.getElementById(id);
@@ -138,8 +167,10 @@ const sum=a=>a.reduce((x,y)=>x+y,0);
 const ENT={alg:'Algotech',myc:'MyCom',exp:'Expinit',sk:'ALGOTECH SK'};
 const P=C.alg_prov_2026,O=C.alg_ost_2026,nP=P.length,avg=(sum(P)+sum(O))/nP;
 const hel=Array.from({length:12},(_,i)=>i<nP?P[i]+O[i]:avg);
+if(S.osp==null)S.osp=Math.round(C.osobni_naklady_alg_2026_M*1e6/(hel.reduce((a,b)=>a+b,0)-12*C.alg_rozvoj_M_mes*1e6)*100);
+const Z=D.zak;
 function calc(){
-  const w=S.pot?S.w/100:0,f=1+S.inf/100;
+  const w=S.pot?S.w/100:0,sh=S.osp/100,fP=(1+S.fte/100)*(1+(S.stop?0:S.mzdy)/100),f=sh*fP+(1-sh)*(1+S.inf/100);
   const algC=S.mode==='helios'?hel.map(x=>(x-S.rozvoj*1e6)*f):(()=>{const t=C.alg_mg_crm_2026-C.alg_ebitda_2026,h=sum(hel);return hel.map(x=>x/h*t*f)})();
   const potA=Array(12).fill(0);D.deals.forEach(d=>{if(!S.off[d.n])d.m.forEach((v,i)=>potA[i]+=v)});
   const potM=S.myPot?D.myc.pot:Array(12).fill(0),e={};
@@ -149,7 +180,7 @@ function calc(){
   for(const k of['alg','myc'])e[k].eb=e[k].zav.map((z,i)=>z+e[k].pot[i]-e[k].nak[i]);
   const on=Object.keys(ENT).filter(k=>S.ent[k]),g={zav:Array(12).fill(0),pot:Array(12).fill(0),nak:Array(12).fill(0),eb:Array(12).fill(0),oth:Array(12).fill(0)};
   for(const k of on)for(let i=0;i<12;i++){g.eb[i]+=e[k].eb[i];if(e[k].zav){g.zav[i]+=e[k].zav[i];g.pot[i]+=e[k].pot[i];g.nak[i]+=e[k].nak[i]}else g.oth[i]+=e[k].eb[i]}
-  return{e,g,on};
+  return{e,g,on,f};
 }
 function bars(svgId,tipId,series,opt){
   const svg=$(svgId),tip=$(tipId),W=svg.clientWidth||800,H=300,L=46,B=26,T=10,pw=W-L-6,bw=pw/12;
@@ -172,12 +203,12 @@ function bars(svgId,tipId,series,opt){
   svg.onmouseleave=()=>tip.style.display='none';
 }
 function render(){
-  const {e,g,on}=calc(),eb=sum(g.eb),zav=sum(g.zav),pot=sum(g.pot),nak=sum(g.nak),oth=sum(g.oth);
+  const {e,g,on,f}=calc(),eb=sum(g.eb),zav=sum(g.zav),pot=sum(g.pot),nak=sum(g.nak),oth=sum(g.oth);
   const cum=[];g.eb.reduce((a,v,i)=>(cum[i]=a+v),0);
   const gapP=PLAN*1e6-eb,gap=S.cil*1e6-eb;
   $('h').textContent=`EBITDA 2027 ${M(eb)} M Kč${S.pot?` s potenciálem (váha ${S.w} %)`:' jen ze zavázaných obchodů'}`;
   $('hs').textContent=`Plán skupiny ${M(PLAN*1e6)} M. Zavázaná marže z CRM pokrývá ${Math.round(zav/nak*100)} % provozních nákladů roku 2026. ${gapP>0?'Do plánu chybí '+M(gapP)+' M marže z obchodů, které v CRM ještě nejsou.':'Plán je pokrytý s rezervou '+M(-gapP)+' M.'}`;
-  $('kpi').innerHTML=[[eb,'EBITDA 2027 skupina'],[PLAN*1e6,'Plán EBITDA 2027'],[zav,'Marže zavázaná (CRM)'],[pot,'Potenciál započtený'],[-nak,'Provozní náklady'],[oth,'Expinit + SK'],[Math.max(0,gap),'Chybí do cíle '+M(S.cil*1e6)]].map(([v,t])=>`<div><b${v<0?' class="n"':''}>${M(v)}</b><span>${t}</span></div>`).join('');
+  $('kpi').innerHTML=[[eb,'EBITDA 2027 skupina'],[PLAN*1e6,'Plán EBITDA 2027'],[zav,'Marže zavázaná (CRM)'],[pot,'Potenciál započtený'],[-nak,'Provozní náklady'],[oth,'Expinit + SK'],[sum(e.myc.eb),'EBITDA MyCom'],[Math.max(0,gap),'Chybí do cíle '+M(S.cil*1e6)]].map(([v,t])=>`<div><b${v<0?' class="n"':''}>${M(v)}</b><span>${t}</span></div>`).join('');
   const pct=Math.max(0,Math.min(100,eb/(PLAN*1e6)*100));$('pg').style.width=pct+'%';$('pgl').textContent=`Plnění plánu ${Math.round(eb/(PLAN*1e6)*100)} %`;$('pgr').textContent=`plán ${M(PLAN*1e6)} M`;
   $('wv').textContent=S.w+' %';
   bars('s1','t1',[{v:g.eb}],{cum,tip:i=>`<b>${MN[i]} 2027</b><br>EBITDA ${M(g.eb[i])} M<br>kumulace ${M(cum[i])} M`});
@@ -190,6 +221,17 @@ function render(){
   $('tb').innerHTML=t;
   document.querySelectorAll('[data-own]').forEach(c=>{const ds=D.deals.filter(d=>d.u===c.dataset.own),n=ds.filter(d=>!S.off[d.n]).length;c.checked=n===ds.length;c.indeterminate=n>0&&n<ds.length});
   document.querySelectorAll('[data-deal]').forEach(c=>c.checked=!S.off[c.dataset.deal]);
+  const FN={alg:'Algotech',myc:'MyCom',exp:'Expinit',sk:'ALGOTECH SK'};let ft=`<thead><tr><th>M Kč</th><th>Marže zavázaná</th><th>Potenciál</th><th>Provozní náklady</th><th>EBITDA 2027</th><th>Plán 2027</th><th>Rozdíl k plánu</th></tr></thead><tbody>`,tE=0,tP=0,pk=0;
+  for(const k of ['alg','myc','exp','sk']){const x=e[k],eb=sum(x.eb),pl=S.plany[k];tE+=eb;if(pl!=null&&pl!==''){tP+=pl*1e6;pk++}
+    const crm=k==='exp'?`<td title="výnosy v CRM bez nákladů">výnosy ${M(sum(D.exp.r))}</td><td>—</td><td>—</td>`:k==='sk'?'<td>—</td><td>—</td><td>—</td>':`<td>${M(sum(x.zav))}</td><td>${M(sum(x.pot))}</td><td class="neg">${M(-sum(x.nak))}</td>`;
+    ft+=`<tr><td><b>${FN[k]}</b>${k==='exp'||k==='sk'?' <span class="tag">ruční EBITDA</span>':''}</td>${crm}<td${cls(eb)}><b>${M(eb)}</b></td><td><input type="number" step="0.5" data-plan="${k}" value="${pl??''}" placeholder="chybí" style="width:80px"></td><td>${pl!=null&&pl!==''?`<span${cls(eb-pl*1e6)}>${M(eb-pl*1e6)}</span>`:'<span class="ph">plán chybí</span>'}</td></tr>`}
+  ft+=`<tr class="tot"><td>Skupina</td><td>${M(sum(e.alg.zav)+sum(e.myc.zav))}</td><td>${M(sum(e.alg.pot)+sum(e.myc.pot))}</td><td class="neg">${M(-sum(e.alg.nak)-sum(e.myc.nak))}</td><td${cls(tE)}>${M(tE)}</td><td>${M(PLAN*1e6)}</td><td${cls(tE-PLAN*1e6)}>${M(tE-PLAN*1e6)}</td></tr>`;
+  if(pk===4&&Math.abs(tP-PLAN*1e6)>1e5)ft+=`<tr><td colspan="7" class="note">Součet plánů firem ${M(tP)} M se liší od plánu skupiny ${M(PLAN*1e6)} M.</td></tr>`;
+  $('tbF').innerHTML=ft+'</tbody>';
+  const base=(sum(e.alg.nak)+sum(e.myc.nak))/f;$('sens').innerHTML=`<div class="r"><span>1 % růstu mezd</span><b class="neg">−${M(base*S.osp/100*0.01)} M</b></div><div class="r"><span>1 % lidí navíc</span><b class="neg">−${M(base*S.osp/100*0.01)} M</b></div><div class="r"><span>Osobní náklady 2027 (Alg + MyCom)</span><b>${M(base*S.osp/100*(1+S.fte/100)*(1+(S.stop?0:S.mzdy)/100))} M</b></div>${C.fte_2026?`<div class="r"><span>1 % lidí</span><b>${(C.fte_2026/100).toLocaleString('cs-CZ',{maximumFractionDigits:1})} FTE</b></div>`:'<div class="r"><span>Počet FTE 2026</span><span class="ph">doplnit</span></div>'}`;
+  const potOn=d=>!S.off[d.n],own={};D.deals.forEach(d=>{const t=NEOB.includes(d.u)?'odb':'obch';(own[t]=own[t]||{s:0,n:0,u:{}});const v=sum(d.m);own[t].s+=v;own[t].n++;own[t].u[d.u]=(own[t].u[d.u]||0)+v});
+  const ps=sum(D.deals.map(d=>sum(d.m)))||1,od=own.odb||{s:0,n:0,u:{}};
+  $('own').innerHTML=`<h3>Kdo potenciál drží</h3><div class="r"><span>U obchodníků</span><b>${M((own.obch||{s:0}).s)} M · ${Math.round((own.obch||{s:0}).s/ps*100)} %</b></div><div class="r"><span>U odborníků mimo obchod (${od.n} obch.)</span><b>${M(od.s)} M · ${Math.round(od.s/ps*100)} %</b></div>${Object.entries(od.u).sort((a,b)=>b[1]-a[1]).map(([u,v])=>`<div class="r" style="padding-left:14px"><span>${esc(u)}</span><span>${M(v)} M</span></div>`).join('')}<p class="note">Odborníci = ${NEOB.map(esc).join(', ')} (seznam v konfiguraci). Jejich obchody jsou níže označené štítkem.</p>`;
   $('deals').style.opacity=S.pot?1:.55;save();
 }
 $('planT').textContent=M(PLAN*1e6);
@@ -205,17 +247,33 @@ const owners={};D.deals.forEach(d=>(owners[d.u]=owners[d.u]||[]).push(d));
 const ow=Object.entries(owners).sort((a,b)=>sum(b[1].map(d=>sum(d.m)))-sum(a[1].map(d=>sum(d.m))));
 const mxd=Math.max(1,...D.deals.map(d=>sum(d.m)));
 const span=d=>{const i=d.m.findIndex(v=>v),j=11-[...d.m].reverse().findIndex(v=>v);return i<0?'':(i===j?MN[i]:MN[i]+'–'+MN[j])};
-$('deals').innerHTML=ow.map(([u,ds])=>`<details class="own"><summary><input type="checkbox" data-own="${esc(u)}" aria-label="${esc(u)}"><b>${esc(u)}</b> <small style="color:var(--mut)">${ds.length} obch.</small><span class="v">${M(sum(ds.map(d=>sum(d.m))))} M</span></summary>${ds.map(d=>`<label class="deal" data-name="${esc(d.n.toLowerCase())}"><input type="checkbox" data-deal="${esc(d.n)}"><span style="flex:1">${esc(d.n)} <small>· ${span(d)}${d.k>1?' · '+d.k+' milníků':''}</small><div class="bar" style="width:${Math.max(1,sum(d.m)/mxd*100)}%"></div></span><span class="v${sum(d.m)<0?' neg':''}">${M(sum(d.m))}</span></label>`).join('')}</details>`).join('');
+$('deals').innerHTML=ow.map(([u,ds])=>`<details class="own"><summary><input type="checkbox" data-own="${esc(u)}" aria-label="${esc(u)}"><b>${esc(u)}</b> ${NEOB.includes(u)?'<span class="tag x">odborník</span>':'<span class="tag">obchod</span>'} <small style="color:var(--mut)">${ds.length} obch.</small><span class="v">${M(sum(ds.map(d=>sum(d.m))))} M</span></summary>${ds.map(d=>`<label class="deal" data-name="${esc(d.n.toLowerCase())}"><input type="checkbox" data-deal="${esc(d.n)}"><span style="flex:1">${esc(d.n)} <small>· ${span(d)}${d.k>1?' · '+d.k+' milníků':''}</small><div class="bar" style="width:${Math.max(1,sum(d.m)/mxd*100)}%"></div></span><span class="v${sum(d.m)<0?' neg':''}">${M(sum(d.m))}</span></label>`).join('')}</details>`).join('');
 $('deals').onchange=ev=>{const c=ev.target;if(c.dataset.own)D.deals.filter(d=>d.u===c.dataset.own).forEach(d=>c.checked?delete S.off[d.n]:S.off[d.n]=1);if(c.dataset.deal)c.checked?delete S.off[c.dataset.deal]:S.off[c.dataset.deal]=1;render()};
 $('deals').addEventListener('click',ev=>{if(ev.target.dataset.own)ev.stopPropagation()});
 $('bAll').onclick=()=>{S.off={};render()};
 $('bNone').onclick=()=>{D.deals.forEach(d=>S.off[d.n]=1);render()};
 $('q').oninput=ev=>{const q=ev.target.value.toLowerCase().trim();document.querySelectorAll('.own').forEach(o=>{let any=false;o.querySelectorAll('.deal').forEach(l=>{const m=!q||l.dataset.name.includes(q);l.style.display=m?'':'none';any=any||m});o.style.display=any?'':'none';o.open=!!q&&any})};
-const F=[['alg','Algotech',[['mode','Základ nákladů','sel'],['rozvoj','Odečet Rozvoje 085 (M/měs., odhad)',0.05],['inf','Růst nákladů 2027 (%)',0.5]]],['myc','MyCom',[['mycN','Provozní náklady (M/rok)',0.1],['inf','Růst nákladů 2027 (%), společný',0.5]]],['exp','Expinit',[['expE','EBITDA 2027 základ (M)',0.1],['expG','Růst 2027 (%)',1]]],['sk','ALGOTECH SK',[['skE','EBITDA 2027 (M)',0.1]]]];
-$('asm').innerHTML=F.map(([k,n,fs])=>`<div class="box"><h3>${n}</h3>${fs.map(([id,l,s])=>`<div class="r"><span>${l}</span>${s==='sel'?`<select data-k="${id}" style="width:auto"><option value="helios">Helios 2026 (OVH+PRONAK)</option><option value="kal">Kalibrace na výhled 2026</option></select>`:`<input type="number" step="${s}" data-k="${id}">`}</div>`).join('')}${k==='alg'?`<div class="r" style="color:var(--mut)"><span>Náklady 2026 dle Heliosu vč. ostatních</span><b>${M(sum(hel))} M</b></div>`:''}</div>`).join('');
-const sync=()=>document.querySelectorAll('[data-k]').forEach(i=>i.value=S[i.dataset.k]);sync();
-$('asm').oninput=ev=>{const k=ev.target.dataset.k;if(!k)return;S[k]=k==='mode'?ev.target.value:(+ev.target.value||0);sync();render()};
+const F=[['alg','Algotech',[['mode','Základ nákladů','sel'],['rozvoj','Odečet Rozvoje 085 (M/měs., odhad)',0.05],['inf','Růst ostatních nákladů 2027 (%)',0.5]]],['lid','Lidé a mzdy (Algotech + MyCom)',[['osp','Podíl osobních nákladů (%)'+(OSPodhad?' · odhad':''),1],['fte','Změna počtu lidí (%)',1],['mzdy','Růst mezd 2027 (%)',0.5],['stop','Stop zvyšování mezd','chk']]],['myc','MyCom',[['mycN','Provozní náklady (M/rok)',0.1],['inf','Růst ostatních nákladů 2027 (%), společný',0.5]]],['exp','Expinit',[['expE','EBITDA 2027 základ (M)',0.1],['expG','Růst 2027 (%)',1]]],['sk','ALGOTECH SK',[['skE','EBITDA 2027 (M)',0.1]]]];
+$('asm').innerHTML=F.map(([k,n,fs])=>`<div class="box"><h3>${n}</h3>${fs.map(([id,l,s])=>`<div class="r"><span>${l}</span>${s==='chk'?`<input type="checkbox" data-k="${id}">`:s==='sel'?`<select data-k="${id}" style="width:auto"><option value="helios">Helios 2026 (OVH+PRONAK)</option><option value="kal">Kalibrace na výhled 2026</option></select>`:`<input type="number" step="${s}" data-k="${id}">`}</div>`).join('')}${k==='alg'?`<div class="r" style="color:var(--mut)"><span>Náklady 2026 dle Heliosu vč. ostatních</span><b>${M(sum(hel))} M</b></div>`:''}${k==='lid'?'<div id="sens" style="border-top:1px solid var(--line);margin-top:6px"></div>':''}</div>`).join('');
+const sync=()=>document.querySelectorAll('[data-k]').forEach(i=>i.type==='checkbox'?i.checked=!!S[i.dataset.k]:i.value=S[i.dataset.k]);sync();
+$('asm').oninput=ev=>{const k=ev.target.dataset.k;if(!k)return;S[k]=k==='mode'?ev.target.value:k==='stop'?ev.target.checked:(+ev.target.value||0);sync();render()};
+$('tbF').addEventListener('change',ev=>{const k=ev.target.dataset.plan;if(!k)return;S.plany[k]=ev.target.value===''?null:+ev.target.value;render()});
 $('reset').onclick=()=>{S=structuredClone(DEF);$('potAll').checked=S.pot;$('w').value=S.w;$('cil').value=S.cil;$('myPot').checked=S.myPot;document.querySelectorAll('[data-ent]').forEach(c=>c.checked=true);sync();render()};
+if(Z){
+  const RN={alg:'Algotech',myc:'MyCom',exp:'Expinit'};let h='<div class="cols">';let tr=0,tp=0,tm=0,tmr=0;
+  for(const k of ['alg','myc','exp']){const x=Z.ent[k],r=x.rr+x.rp,m=r-x.c;if(!r)continue;if(k!=='exp'){tr+=x.rr;tp+=x.rp;tm+=m;tmr+=x.mr}
+    h+=`<div class="box"><h3>${RN[k]}</h3><div class="stack"><i style="width:${x.rr/r*100}%;background:var(--b)"></i><i style="width:${x.rp/r*100}%;background:var(--b2)"></i></div><div class="r"><span>Výnosy opakované / projektové</span><b>${M(x.rr)} / ${M(x.rp)} M</b></div><div class="r"><span>Podíl opakovaných výnosů</span><b>${Math.round(x.rr/r*100)} %</b></div>${k==='exp'?'<p class="note">Náklady Expinitu v CRM nejsou, marže = výnosy.</p>':`<div class="r"><span>Marže opakovaná / projektová</span><b>${M(x.mr)} / ${M(m-x.mr)} M</b></div><div class="r"><span>Podíl opakované marže</span><b>${Math.round(x.mr/m*100)} %</b></div>`}</div>`}
+  h+=`</div><div class="lg"><span><i style="background:var(--b)"></i>Opakované (servis, provoz, licence)</span><span><i style="background:var(--b2)"></i>Projekty a jednorázové</span></div><p class="note"><b>Algotech + MyCom:</b> opakovaná marže ${M(tmr)} M z ${M(tm)} M zavázané marže (${Math.round(tmr/tm*100)} %). Opakované výnosy ${M(tr)} M, projektové ${M(tp)} M.</p>`;
+  $('rec').innerHTML=h;
+  const ds=D.deals.map(d=>({n:d.n,u:d.u,v:sum(d.m)})).sort((a,b)=>b.v-a.v),pt=sum(ds.map(d=>d.v))||1,t10=sum(ds.slice(0,10).map(d=>d.v));
+  $('konc').innerHTML=`<div class="box"><h3>Zákazníci (zavázaná marže)</h3>${[['1','Největší zákazník'],['5','Top 5'],['10','Top 10'],['20','Top 20']].map(([n,l])=>`<div class="r"><span>${l}</span><b>${Math.round(Z.shares[n]*100)} %</b></div>`).join('')}<p class="note">${Z.nacc} zákazníků, celkem ${M(Z.mtot)} M.</p></div><div class="box"><h3>Potenciál (obchody)</h3><div class="r"><span>Největší obchod</span><b>${ds[0]?Math.round(ds[0].v/pt*100):0} %</b></div><div class="r"><span style="font-size:13px">${ds[0]?esc(ds[0].n)+' · '+M(ds[0].v)+' M':''}</span></div><div class="r"><span>Top 10 obchodů</span><b>${Math.round(t10/pt*100)} %</b></div><p class="note">${ds.length} obchodů, celkem ${M(pt)} M.</p></div>`;
+  let c=0,tt=`<thead><tr><th>#</th><th style="text-align:left">Zákazník</th><th>Marže 2027</th><th>Podíl</th><th>Kumulace</th><th>Opakovaná</th></tr></thead><tbody>`;
+  Z.top.forEach((x,i)=>{c+=x.m;tt+=`<tr><td>${i+1}</td><td style="text-align:left;position:static">${esc(x.n)}${x.e!=='alg'?' <span class="tag">'+(x.e==='myc'?'MyCom':'Alg+MyCom')+'</span>':''}</td><td${cls(x.m)}>${M(x.m)}</td><td>${(x.m/Z.mtot*100).toLocaleString('cs-CZ',{maximumFractionDigits:1})} %</td><td>${Math.round(c/Z.mtot*100)} %</td><td>${x.m>0?Math.round(x.mr/x.m*100)+' %':'—'}</td></tr>`});
+  $('tbTop').innerHTML=tt+'</tbody>';
+  const HM=C.horizont_map||null;let td=`<thead><tr><th style="text-align:left">Středisko CRM</th><th>Firma</th><th>Centrum HORIZONT</th><th>Marže 2027</th><th>Opakovaná</th><th>Podíl</th></tr></thead><tbody>`;const dm=sum(Z.dep.filter(x=>x.e!=='exp').map(x=>x.m))||1;
+  Z.dep.forEach(x=>{td+=`<tr><td>${esc(x.n)}</td><td>${RN[x.e]}</td><td>${HM&&HM[x.n]?esc(HM[x.n]):'<span class="ph">mapování chybí</span>'}</td><td${cls(x.m)}>${M(x.m)}${x.e==='exp'?' <small title="bez nákladů">*</small>':''}</td><td>${x.m>0?Math.round(x.mr/x.m*100)+' %':'—'}</td><td>${x.e==='exp'?'—':Math.round(x.m/dm*100)+' %'}</td></tr>`});
+  $('tbD').innerHTML=td+'</tbody>';
+}else{['rec','konc','tbTop','tbD'].forEach(id=>$(id).innerHTML='<p class="note">Data po zákaznících se načtou při příští aktualizaci.</p>')}
 const ro=new ResizeObserver(()=>render());ro.observe($('c1'));
 render();
 }
