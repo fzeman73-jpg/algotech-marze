@@ -67,6 +67,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--config", required=True); ap.add_argument("--alg", required=True); ap.add_argument("--myc", required=True)
 ap.add_argument("--pot", nargs="+", required=True); ap.add_argument("--stav", required=True); ap.add_argument("--out", required=True)
 ap.add_argument("--allow-truncated", action="store_true")
+ap.add_argument("--snapshot", help="snapshot_<datum> z denni marze (Drive), blok next = kontrola souctu")
 a = ap.parse_args()
 cfg = load_cfg(a.config)
 ar, ac, apot = agg(rows(a.alg)); mr, mc, mpot = agg(rows(a.myc))
@@ -76,6 +77,17 @@ print(f"Algotech zavazana marze 2027: {(sum(ar)-sum(ac))/1e6:.1f} M, potencial (
 print(f"MyCom zavazana marze 2027: {(sum(mr)-sum(mc))/1e6:.1f} M, potencial {sum(mpot)/1e6:.1f} M")
 if abs(dsum - sum(apot)) > 1000:
     print("POZOR: soucet obchodu se nerovna agregatu potencialu – chybi stranka dotazu na obchody?")
+if a.snapshot:
+    sn = load_cfg(a.snapshot).get("next", {})
+    chk = [("Algotech zavazana", sum(ar)-sum(ac), sn.get("Algotech",{}).get("total",{}).get("marC")),
+           ("Algotech potencial", sum(apot), sn.get("Algotech",{}).get("total",{}).get("marP")),
+           ("MyCom zavazana", sum(mr)-sum(mc), sn.get("MyCom",{}).get("total",{}).get("marC")),
+           ("MyCom potencial", sum(mpot), sn.get("MyCom",{}).get("total",{}).get("marP"))]
+    for nm, mine, ref in chk:
+        if ref is None: print(f"POZOR snapshot: chybi {nm} (blok next)"); continue
+        d = mine - ref
+        print(f"snapshot {nm}: CRM {mine/1e6:.2f} M vs denni marze {ref/1e6:.2f} M (rozdil {d/1e6:+.2f})")
+        if abs(d) > 500000: print(f"POZOR snapshot: {nm} se lisi o vic nez 0,5 M – overit (pohyb v CRM od rana, nebo chyba dotazu)")
 D = {"stav": a.stav, "alg": {"r": ar, "c": ac}, "myc": {"r": mr, "c": mc, "pot": mpot}, "deals": dl, "cfg": cfg}
 tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "template.html"), encoding="utf-8").read()
 html = tpl.replace("__DATA__", json.dumps(D, ensure_ascii=False, separators=(",", ":"))).replace("__STAV__", a.stav)
