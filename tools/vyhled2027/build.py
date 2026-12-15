@@ -63,12 +63,67 @@ def load_cfg(p):
     s = re.sub(r'\\([\[\]\-_*#!<>&~.+()])', r'\1', s)
     return json.JSONDecoder().raw_decode(s[s.index("{"):])[0]
 
+MYCOM = {"7da725f6-7f1c-11ef-a224-005056bafed9", "2082f79c-6170-11f0-b3e4-005056bafed9"}
+EXPINIT = {"cee39878-b346-11f0-b609-005056bafed9"}
+DEPT = {"1d32069c-ce4a-11e9-9138-005056ba941b": "Service Desk", "2082f79c-6170-11f0-b3e4-005056bafed9": "MyCom – dotace",
+        "26c34b8a-ce4a-11e9-bec4-005056ba941b": "Vývoj SW na zakázku", "2ce981b8-2cb0-11ef-92d1-005056bafed9": "AI",
+        "52ae55f2-d55f-11e9-a60b-005056ba941b": "Management", "60961c72-d55f-11e9-b812-005056ba941b": "Sales",
+        "618fac26-8698-11e9-be52-005056ba941b": "CRM", "69f3df86-8698-11e9-90af-005056ba941b": "Cloud",
+        "6b20a464-d55f-11e9-be5c-005056ba941b": "Konzultace", "6c820d1c-7b3e-11eb-b5ea-005056ba941b": "ERP",
+        "6ea834fa-8698-11e9-bd3d-005056ba941b": "Business komunikace", "78395308-d55f-11e9-a02b-005056ba941b": "Rozvoj Algotech",
+        "7da725f6-7f1c-11ef-a224-005056bafed9": "MyCom", "96e8d530-d55f-11e9-a532-005056ba941b": "Režie",
+        "c8ccdcc0-3dc6-11ea-bb48-005056ba941b": "Algo CC", "cee39878-b346-11f0-b609-005056bafed9": "EXPINIT"}
+
+def ent_of(d):
+    return "myc" if d in MYCOM else ("exp" if d in EXPINIT else "alg")
+
+def zak_rows(files):
+    seen = {}
+    for f in files:
+        for r in rows(f):
+            a = r.get("im_invoicingmilestones_rc_revenuecosts_1_account_id_c") or ""
+            d = r.get("imr_invoicingmilestonesrows_rc_revenuecosts_1_d_departments_id_c") or ""
+            seen[(a, d, k(r, "type_c"), int(r.get("im_invoicingmilestones_rc_revenuecosts_1_recurring_invoicing_c") or 0))] = float(r["sum_value_c"])
+    cell = {}
+    for (a, d, t, rc), v in seen.items():
+        c = cell.setdefault((a, d), [0.0, 0.0, 0.0])  # vynos opakovany, vynos projektovy, naklad
+        if t in ("revenue", "Výnosový"): c[0 if rc else 1] += v
+        else: c[2] += v
+    return cell, len(seen)
+
+def zak_summary(cell, names):
+    E = {e: {"rr": 0.0, "rp": 0.0, "c": 0.0, "mr": 0.0} for e in ("alg", "myc", "exp")}
+    acc, dep = {}, {}
+    for (a, d), (rr, rp, c) in cell.items():
+        e = ent_of(d); m = rr + rp - c; mr = m * rr / (rr + rp) if rr + rp > 0 else 0.0
+        x = E[e]; x["rr"] += rr; x["rp"] += rp; x["c"] += c; x["mr"] += mr
+        y = dep.setdefault(d, {"n": DEPT.get(d, "Neznámé středisko"), "e": e, "m": 0.0, "mr": 0.0, "r": 0.0}); y["m"] += m; y["mr"] += mr; y["r"] += rr + rp
+        if e != "exp":
+            z = acc.setdefault(a, {"m": 0.0, "mr": 0.0, "e": set()}); z["m"] += m; z["mr"] += mr; z["e"].add(e)
+    tot = sum(z["m"] for z in acc.values())
+    top = sorted(acc.items(), key=lambda x: -x[1]["m"])
+    out = {"ent": {e: {kk: round(v) for kk, v in x.items()} for e, x in E.items()},
+           "dep": sorted([{**y, "m": round(y["m"]), "mr": round(y["mr"]), "r": round(y["r"])} for y in dep.values()], key=lambda y: -y["m"]),
+           "top": [{"n": names.get(a, "(bez zákazníka)" if not a else "zákazník " + a[:8]), "m": round(z["m"]), "mr": round(z["mr"]),
+                    "e": "+".join(sorted(z["e"]))} for a, z in top[:15]],
+           "nacc": len(acc), "mtot": round(tot),
+           "shares": {str(n): round(sum(z["m"] for _, z in top[:n]) / tot, 4) if tot else 0 for n in (1, 5, 10, 20)}}
+    return out, [a for a, _ in top]
+
 ap = argparse.ArgumentParser()
-ap.add_argument("--config", required=True); ap.add_argument("--alg", required=True); ap.add_argument("--myc", required=True)
-ap.add_argument("--pot", nargs="+", required=True); ap.add_argument("--stav", required=True); ap.add_argument("--out", required=True)
+ap.add_argument("--config"); ap.add_argument("--alg"); ap.add_argument("--myc")
+ap.add_argument("--pot", nargs="+"); ap.add_argument("--stav"); ap.add_argument("--out")
 ap.add_argument("--allow-truncated", action="store_true")
+ap.add_argument("--exp", help="Expinit (stredisko EXPINIT), stejne pole jako --alg")
+ap.add_argument("--zak", nargs="+", help="dotaz D: zavazane 2027 po zakaznik x stredisko x typ x opakovane (vsechny stranky)")
+ap.add_argument("--accounts", help="nazvy zakazniku: rows z Accounts (id, name)")
+ap.add_argument("--top-ids", type=int, help="jen vypis id top N zakazniku podle marze (pro dotaz na nazvy) a konec")
 ap.add_argument("--snapshot", help="snapshot_<datum> z denni marze (Drive), blok next = kontrola souctu")
 a = ap.parse_args()
+if a.top_ids:
+    cell, _ = zak_rows(a.zak)
+    _, ids = zak_summary(cell, {})
+    print(json.dumps([i for i in ids if i][:a.top_ids])); sys.exit(0)
 cfg = load_cfg(a.config)
 ar, ac, apot = agg(rows(a.alg)); mr, mc, mpot = agg(rows(a.myc))
 dl, n = deals(a.pot)
@@ -77,8 +132,14 @@ print(f"Algotech zavazana marze 2027: {(sum(ar)-sum(ac))/1e6:.1f} M, potencial (
 print(f"MyCom zavazana marze 2027: {(sum(mr)-sum(mc))/1e6:.1f} M, potencial {sum(mpot)/1e6:.1f} M")
 if abs(dsum - sum(apot)) > 1000:
     print("POZOR: soucet obchodu se nerovna agregatu potencialu – chybi stranka dotazu na obchody?")
+if a.exp:
+    er, ec, epot = agg(rows(a.exp))
+    print(f"Expinit CRM 2027: vynosy zavazane {sum(er)/1e6:.1f} M, naklady {sum(ec)/1e6:.1f} M, potencial {sum(epot)/1e6:.1f} M (EBITDA Expinitu zustava rucni)")
+else:
+    er, ec, epot = [0]*12, [0]*12, [0]*12
 if a.snapshot:
     sn = load_cfg(a.snapshot).get("next", {})
+    ex_z = (sum(er) - sum(ec)) if a.exp else 0
     chk = [("Algotech zavazana", sum(ar)-sum(ac), sn.get("Algotech",{}).get("total",{}).get("marC")),
            ("Algotech potencial", sum(apot), sn.get("Algotech",{}).get("total",{}).get("marP")),
            ("MyCom zavazana", sum(mr)-sum(mc), sn.get("MyCom",{}).get("total",{}).get("marC")),
@@ -86,9 +147,25 @@ if a.snapshot:
     for nm, mine, ref in chk:
         if ref is None: print(f"POZOR snapshot: chybi {nm} (blok next)"); continue
         d = mine - ref
+        if nm == "Algotech zavazana" and abs(d) > 500000 and abs(d + ex_z) <= 500000:
+            print(f"snapshot {nm}: denni marze zapocitava Expinit do Algotechu ({ex_z/1e6:.2f} M), po odecteni sedi"); continue
         print(f"snapshot {nm}: CRM {mine/1e6:.2f} M vs denni marze {ref/1e6:.2f} M (rozdil {d/1e6:+.2f})")
         if abs(d) > 500000: print(f"POZOR snapshot: {nm} se lisi o vic nez 0,5 M – overit (pohyb v CRM od rana, nebo chyba dotazu)")
-D = {"stav": a.stav, "alg": {"r": ar, "c": ac}, "myc": {"r": mr, "c": mc, "pot": mpot}, "deals": dl, "cfg": cfg}
+Z = None
+if a.zak:
+    cell, nz = zak_rows(a.zak)
+    names = {}
+    if a.accounts:
+        for r in rows(a.accounts): names[r["id"]] = r["name"]
+    Z, _ = zak_summary(cell, names)
+    ze = Z["ent"]
+    for e, lbl, mine in (("alg", "Algotech", sum(ar) - sum(ac)), ("myc", "MyCom", sum(mr) - sum(mc)), ("exp", "Expinit", sum(er) - sum(ec))):
+        zm = ze[e]["rr"] + ze[e]["rp"] - ze[e]["c"]
+        print(f"zakaznici {lbl}: marze {zm/1e6:.2f} M (z toho opakovana {ze[e]['mr']/1e6:.2f}) vs mesicni dotaz {mine/1e6:.2f} M")
+        if abs(zm - mine) > 100000: print(f"POZOR zakaznici: {lbl} nesedi na mesicni dotaz (chybi stranka dotazu D?)")
+    print(f"koncentrace: top10 = {Z['shares']['10']*100:.1f} % marze Algotech+MyCom, {Z['nacc']} zakazniku, {nz} radku D")
+D = {"stav": a.stav, "alg": {"r": ar, "c": ac}, "myc": {"r": mr, "c": mc, "pot": mpot}, "exp": {"r": er, "c": ec, "pot": epot},
+     "deals": dl, "zak": Z, "cfg": cfg}
 tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "template.html"), encoding="utf-8").read()
 html = tpl.replace("__DATA__", json.dumps(D, ensure_ascii=False, separators=(",", ":"))).replace("__STAV__", a.stav)
 open(a.out, "w", encoding="utf-8").write(html)
