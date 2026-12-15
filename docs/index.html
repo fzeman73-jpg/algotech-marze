@@ -22,6 +22,9 @@
   #view iframe { border:0; width:100%; height:100%; }
   #bar { position:fixed; right:12px; bottom:12px; z-index:5; display:none; gap:8px; }
   #bar button { width:auto; margin:0; padding:6px 12px; font-size:12px; background:rgba(0,7,61,.85); }
+  .big { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:14px; padding:14px 16px; border-radius:10px; background:#0079FF; color:#fff; text-decoration:none; font-size:17px; font-weight:700; }
+  .big small { display:block; font-weight:400; font-size:12px; color:#DCEBFF; }
+  #bar a.big { margin:0; padding:10px 16px; font-size:15px; box-shadow:0 4px 14px rgba(0,7,61,.35); }
 </style>
 </head>
 <body>
@@ -34,10 +37,11 @@
     <div class="row"><input id="rem" type="checkbox" /><label for="rem" style="margin:0">Zapamatovat v tomto prohlížeči</label></div>
     <button type="submit">Otevřít</button>
     <div class="err" id="err"></div>
+    <a class="big" href="vyhled2027/"><span>Model EBITDA 2027<small>Výhled skupiny po měsících, marže z CRM proti nákladům</small></span><span>→</span></a>
   </form>
 </div>
 <div id="view"><iframe id="fr" title="Denní marže"></iframe></div>
-<div id="bar"><button id="reload">Obnovit</button><button id="out">Odhlásit</button></div>
+<div id="bar"><a class="big" href="vyhled2027/">Model EBITDA 2027 →</a><button id="reload">Obnovit</button><button id="out">Odhlásit</button></div>
 <script>
 const KEY='algotech-marze:key';
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
