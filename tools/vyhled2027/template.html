@@ -19,6 +19,8 @@ header p.s{margin:0;color:var(--hdi);font-size:15px;max-width:900px}
 .kpi b{display:block;font:800 clamp(22px,2.8vw,32px)/1.1 Inter,sans-serif;font-variant-numeric:tabular-nums}
 .kpi span{color:var(--hdi);font-size:13px}
 .kpi .n{color:var(--negh)}
+.kpi small{display:block;font-size:12px;color:var(--hdi);margin-top:3px;line-height:1.3}
+small.py{display:block;font-size:11px;color:var(--mut);font-weight:400;line-height:1.2}
 .prog{margin-top:16px;background:#28307A;border-radius:6px;height:12px;overflow:hidden;position:relative}
 .prog i{display:block;height:100%;background:var(--b);border-radius:6px}
 .progl{display:flex;justify-content:space-between;font-size:13px;color:var(--hdi);margin-top:6px}
@@ -90,7 +92,7 @@ button{font:600 14px Inter,sans-serif;padding:8px 12px;border-radius:8px;border:
 <p class="sub">Skupina, v M Kč. Modrá = kladný měsíc, červená = ztrátový. Čára = kumulace od ledna.</p>
 <div class="chart" id="c1"><svg id="s1" height="300"></svg><div class="tip" id="t1"></div></div>
 <h2>Firmy zvlášť</h2>
-<p class="sub">Každá firma s vlastní EBITDA a vlastním plánem. Ztrátová firma se ve skupinovém čísle neztratí. Plán po firmách zatím chybí, dá se zadat přímo do tabulky (platí v tomto prohlížeči).</p>
+<p class="sub">Každá firma s vlastní EBITDA a vlastním plánem. Ztrátová firma se ve skupinovém čísle neztratí. Plán po firmách zatím chybí, dá se zadat přímo do tabulky (platí v tomto prohlížeči). <span id="pvNote"></span></p>
 <div class="scroll"><table id="tbF"></table></div>
 <h2>Marže z CRM proti nákladům</h2>
 <p class="sub">Marže zakázek (výnosy − externí náklady v CRM) proti provozním nákladům. Expinit a SK vstupují jako hotová EBITDA a v tomto grafu nejsou.</p>
@@ -140,6 +142,7 @@ button{font:600 14px Inter,sans-serif;padding:8px 12px;border-radius:8px;border:
 <li><b>Provozní náklady Algotechu</b> = OVERHEADS ∪ PRONAK z Heliosu (účetní deník, bez 55x odpisů, 56x finančních, 59x daní) plus ostatní položky tř. 5+6, po měsících 2026. Měsíce 1–10 jsou skutečnost, 11–12 průměr. Od nich se odečítá odhad Rozvoje 085 a přičítá zvolený růst nákladů.</li>
 <li><b>Opakované výnosy</b> = milníky s příznakem pravidelné fakturace (měsíční, kvartální, roční). Marže se mezi opakovanou a projektovou dělí podle podílu výnosů u každého zákazníka a střediska, protože nákladové milníky příznak nemají.</li>
 <li><b>Koncentrace</b> = marže po zákazníkovi milníku (zákazník na fakturačním milníku), bez Expinitu, protože jeho náklady v CRM nejsou. Potenciál = podíl největších obchodů na celkovém potenciálu Algotechu.</li>
+<li><b>Rok předtím</b> = zavázaná marže a nevážený potenciál na předchozí rok tak, jak je ukazoval snapshot výhledu CRM v Power BI (tabulka Výhledy - snapshot) ke stejnému dni o rok dřív; když snapshot ten den chybí, bere se nejbližší. Řada snapshotů je uložená ručně, neúplné snapshoty z dubna 2026 jsou vyřazené.</li>
 <li><b>Vlastník potenciálu</b> = přiřazený uživatel milníku. Kdo je obchodník a kdo odborník, určuje seznam v konfiguraci.</li>
 <li><b>Páky nákladů</b>: provozní náklady se dělí na osobní (podíl z konfigurace, jinak odhad) a ostatní. Osobní náklady se násobí změnou počtu lidí a růstem mezd, ostatní zvoleným růstem ostatních nákladů. Výchozí stav je kopie 2026 bez růstu.</li>
 <li><b>Varianta „kalibrace“</b>: roční náklady Algotechu = marže CRM 2026 − výhled EBITDA 2026, rozložené podle měsíčního profilu 2026. Vyrovnává rozdíl mezi marží v CRM a v Heliosu.</li>
@@ -208,7 +211,9 @@ function render(){
   const gapP=PLAN*1e6-eb,gap=S.cil*1e6-eb;
   $('h').textContent=`EBITDA 2027 ${M(eb)} M Kč${S.pot?` s potenciálem (váha ${S.w} %)`:' jen ze zavázaných obchodů'}`;
   $('hs').textContent=`Plán skupiny ${M(PLAN*1e6)} M. Zavázaná marže z CRM pokrývá ${Math.round(zav/nak*100)} % provozních nákladů roku 2026. ${gapP>0?'Do plánu chybí '+M(gapP)+' M marže z obchodů, které v CRM ještě nejsou.':'Plán je pokrytý s rezervou '+M(-gapP)+' M.'}`;
-  $('kpi').innerHTML=[[eb,'EBITDA 2027 skupina'],[PLAN*1e6,'Plán EBITDA 2027'],[zav,'Marže zavázaná (CRM)'],[pot,'Potenciál započtený'],[-nak,'Provozní náklady'],[oth,'Expinit + SK'],[sum(e.myc.eb),'EBITDA MyCom'],[Math.max(0,gap),'Chybí do cíle '+M(S.cil*1e6)]].map(([v,t])=>`<div><b${v<0?' class="n"':''}>${M(v)}</b><span>${t}</span></div>`).join('');
+  const PV=D.prev,pvOn=k=>PV&&S.ent[k],pvZ=(pvOn('alg')?PV.alg.z:0)+(pvOn('myc')?PV.myc.z:0),pvP=(pvOn('alg')?PV.alg.p:0)+(pvOn('myc')?PV.myc.p:0);
+  const pvT=v=>PV&&(S.ent.alg||S.ent.myc)?`rok předtím k ${PV.d}${PV.presne?'':' (nejbližší snapshot)'}: ${M(v)} M na ${PV.rok}`:'';
+  $('kpi').innerHTML=[[eb,'EBITDA 2027 skupina'],[PLAN*1e6,'Plán EBITDA 2027'],[zav,'Marže zavázaná (CRM)',pvT(pvZ)],[pot,'Potenciál započtený',PV?`celý nevážený ${M((S.ent.alg?sum(D.deals.map(d=>sum(d.m))):0)+(S.ent.myc?sum(D.myc.pot):0))} M · `+pvT(pvP):''],[-nak,'Provozní náklady'],[oth,'Expinit + SK'],[sum(e.myc.eb),'EBITDA MyCom'],[Math.max(0,gap),'Chybí do cíle '+M(S.cil*1e6)]].map(([v,t,p])=>`<div><b${v<0?' class="n"':''}>${M(v)}</b><span>${t}</span>${p?`<small>${p}</small>`:''}</div>`).join('');
   const pct=Math.max(0,Math.min(100,eb/(PLAN*1e6)*100));$('pg').style.width=pct+'%';$('pgl').textContent=`Plnění plánu ${Math.round(eb/(PLAN*1e6)*100)} %`;$('pgr').textContent=`plán ${M(PLAN*1e6)} M`;
   $('wv').textContent=S.w+' %';
   bars('s1','t1',[{v:g.eb}],{cum,tip:i=>`<b>${MN[i]} 2027</b><br>EBITDA ${M(g.eb[i])} M<br>kumulace ${M(cum[i])} M`});
@@ -223,7 +228,7 @@ function render(){
   document.querySelectorAll('[data-deal]').forEach(c=>c.checked=!S.off[c.dataset.deal]);
   const FN={alg:'Algotech',myc:'MyCom',exp:'Expinit',sk:'ALGOTECH SK'};let ft=`<thead><tr><th>M Kč</th><th>Marže zavázaná</th><th>Potenciál</th><th>Provozní náklady</th><th>EBITDA 2027</th><th>Plán 2027</th><th>Rozdíl k plánu</th></tr></thead><tbody>`,tE=0,tP=0,pk=0;
   for(const k of ['alg','myc','exp','sk']){const x=e[k],eb=sum(x.eb),pl=S.plany[k];tE+=eb;if(pl!=null&&pl!==''){tP+=pl*1e6;pk++}
-    const crm=k==='exp'?`<td title="výnosy v CRM bez nákladů">výnosy ${M(sum(D.exp.r))}</td><td>—</td><td>—</td>`:k==='sk'?'<td>—</td><td>—</td><td>—</td>':`<td>${M(sum(x.zav))}</td><td>${M(sum(x.pot))}</td><td class="neg">${M(-sum(x.nak))}</td>`;
+    const crm=k==='exp'?`<td title="výnosy v CRM bez nákladů">výnosy ${M(sum(D.exp.r))}</td><td>—</td><td>—</td>`:k==='sk'?'<td>—</td><td>—</td><td>—</td>':`<td>${M(sum(x.zav))}${PV?`<small class="py" title="rok předtím k ${PV.d}, marže na ${PV.rok}">loni ${M(PV[k].z)}</small>`:''}</td><td>${M(sum(x.pot))}${PV?`<small class="py" title="rok předtím k ${PV.d}, nevážený potenciál na ${PV.rok}">loni ${M(PV[k].p)}</small>`:''}</td><td class="neg">${M(-sum(x.nak))}</td>`;
     ft+=`<tr><td><b>${FN[k]}</b>${k==='exp'||k==='sk'?' <span class="tag">ruční EBITDA</span>':''}</td>${crm}<td${cls(eb)}><b>${M(eb)}</b></td><td><input type="number" step="0.5" data-plan="${k}" value="${pl??''}" placeholder="chybí" style="width:80px"></td><td>${pl!=null&&pl!==''?`<span${cls(eb-pl*1e6)}>${M(eb-pl*1e6)}</span>`:'<span class="ph">plán chybí</span>'}</td></tr>`}
   ft+=`<tr class="tot"><td>Skupina</td><td>${M(sum(e.alg.zav)+sum(e.myc.zav))}</td><td>${M(sum(e.alg.pot)+sum(e.myc.pot))}</td><td class="neg">${M(-sum(e.alg.nak)-sum(e.myc.nak))}</td><td${cls(tE)}>${M(tE)}</td><td>${M(PLAN*1e6)}</td><td${cls(tE-PLAN*1e6)}>${M(tE-PLAN*1e6)}</td></tr>`;
   if(pk===4&&Math.abs(tP-PLAN*1e6)>1e5)ft+=`<tr><td colspan="7" class="note">Součet plánů firem ${M(tP)} M se liší od plánu skupiny ${M(PLAN*1e6)} M.</td></tr>`;
@@ -235,6 +240,7 @@ function render(){
   $('deals').style.opacity=S.pot?1:.55;save();
 }
 $('planT').textContent=M(PLAN*1e6);
+if(D.prev)$('pvNote').textContent=`Malé šedé „loni“ = zavázaná marže a nevážený potenciál na rok ${D.prev.rok} podle snapshotu CRM v Power BI k ${D.prev.d}${D.prev.presne?'':' (nejbližší dostupný snapshot)'}.`;
 $('potAll').checked=S.pot;$('w').value=S.w;$('cil').value=S.cil;$('myPot').checked=S.myPot;
 $('myPotV').textContent='('+M(sum(D.myc.pot))+' M)';
 $('ents').innerHTML=Object.entries(ENT).map(([k,n])=>`<label><input type="checkbox" data-ent="${k}" ${S.ent[k]?'checked':''}> ${n}</label>`).join('');
