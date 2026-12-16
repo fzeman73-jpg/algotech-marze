@@ -118,6 +118,7 @@ ap.add_argument("--exp", help="Expinit (stredisko EXPINIT), stejne pole jako --a
 ap.add_argument("--zak", nargs="+", help="dotaz D: zavazane 2027 po zakaznik x stredisko x typ x opakovane (vsechny stranky)")
 ap.add_argument("--accounts", help="nazvy zakazniku: rows z Accounts (id, name)")
 ap.add_argument("--top-ids", type=int, help="jen vypis id top N zakazniku podle marze (pro dotaz na nazvy) a konec")
+ap.add_argument("--prev", help="rada snapshotu z Power BI (Doc vyhled2027_rok_predtim): marze roku pred tim ke stejnemu dni")
 ap.add_argument("--snapshot", help="snapshot_<datum> z denni marze (Drive), blok next = kontrola souctu")
 a = ap.parse_args()
 if a.top_ids:
@@ -164,7 +165,24 @@ if a.zak:
         print(f"zakaznici {lbl}: marze {zm/1e6:.2f} M (z toho opakovana {ze[e]['mr']/1e6:.2f}) vs mesicni dotaz {mine/1e6:.2f} M")
         if abs(zm - mine) > 100000: print(f"POZOR zakaznici: {lbl} nesedi na mesicni dotaz (chybi stranka dotazu D?)")
     print(f"koncentrace: top10 = {Z['shares']['10']*100:.1f} % marze Algotech+MyCom, {Z['nacc']} zakazniku, {nz} radku D")
-D = {"stav": a.stav, "alg": {"r": ar, "c": ac}, "myc": {"r": mr, "c": mc, "pot": mpot}, "exp": {"r": er, "c": ec, "pot": epot},
+PREV = None
+if a.prev:
+    import re as _re, datetime as _dt
+    raw = open(a.prev, encoding="utf-8").read()
+    raw = _re.sub(r'\\([\[\]\-_*&<>!#~])', r'\1', raw)
+    pv = json.loads(raw[raw.index("{"):raw.rindex("}") + 1])
+    m = _re.match(r"\s*(\d+)\.\s*(\d+)\.\s*(\d{4})", a.stav or "")
+    if m:
+        dnes = _dt.date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+        try: cil = dnes.replace(year=dnes.year - 1)
+        except ValueError: cil = dnes.replace(year=dnes.year - 1, day=28)
+        best = min(pv["s"], key=lambda k: (abs((_dt.date.fromisoformat(k) - cil).days), k > cil.isoformat()))
+        v = pv["s"][best]; bd = _dt.date.fromisoformat(best)
+        PREV = {"d": f"{bd.day}. {bd.month}. {bd.year}", "presne": bd == cil, "rok": 2026,
+                "alg": {"z": v[0] * 1e6, "p": v[1] * 1e6}, "myc": {"z": v[2] * 1e6, "p": v[3] * 1e6}}
+        print(f"rok pred tim: snapshot {best} (cil {cil}{', presne' if bd == cil else ', nejblizsi'}): Alg {v[0]:.1f}/{v[1]:.1f}, MyCom {v[2]:.1f}/{v[3]:.1f} M")
+    else: print("POZOR prev: --stav nejde precist jako datum, srovnani vynechano")
+D = {"stav": a.stav, "prev": PREV, "alg": {"r": ar, "c": ac}, "myc": {"r": mr, "c": mc, "pot": mpot}, "exp": {"r": er, "c": ec, "pot": epot},
      "deals": dl, "zak": Z, "cfg": cfg}
 tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "template.html"), encoding="utf-8").read()
 html = tpl.replace("__DATA__", json.dumps(D, ensure_ascii=False, separators=(",", ":"))).replace("__STAV__", a.stav)
