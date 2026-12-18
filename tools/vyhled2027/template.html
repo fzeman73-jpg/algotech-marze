@@ -75,7 +75,7 @@ button{font:600 14px Inter,sans-serif;padding:8px 12px;border-radius:8px;border:
 @media(max-width:600px){.ctl{position:static}th,td{padding:6px 5px}}
 </style></head><body>
 <header><div class="w">
-<div class="top"><span class="logo"><svg width="26" height="26" viewBox="-1 -1 83 83"><path fill="#0079FF" d="M40.49,0C18.13,0,0,18.14,0,40.49s18.13,40.49,40.49,40.49c9.78,0,19.56-3.53,27.27-10.57v-3.24c-5.46,5.46-12.61,8.19-19.77,8.19-15.44,0-27.96-12.52-27.96-27.960s12.52-27.96,27.96-27.96,27.96,12.52,27.96,27.96v27.96h-6.83v5.61h11.86V40.49C80.99,18.14,62.85,0,40.49,0"/></svg>Algotech · model EBITDA 2027</span><span>Skupina Algotech, MyCom, Expinit, ALGOTECH SK · CRM k __STAV__</span></div>
+<div class="top"><span class="logo"><svg width="26" height="26" viewBox="-1 -1 83 83"><path fill="#0079FF" d="M40.49,0C18.13,0,0,18.14,0,40.49s18.13,40.49,40.49,40.49c9.78,0,19.56-3.53,27.27-10.57v-3.24c-5.46,5.46-12.61,8.19-19.77,8.19-15.44,0-27.96-12.52-27.96-27.960s12.52-27.96,27.960-27.96,27.96,12.52,27.96,27.96v27.96h-6.83v5.61h11.86V40.49C80.99,18.14,62.85,0,40.49,0"/></svg>Algotech · model EBITDA 2027</span><span>Skupina Algotech, MyCom, Expinit, ALGOTECH SK · CRM k __STAV__</span></div>
 <h1 id="h">EBITDA 2027</h1>
 <p class="s" id="hs"></p>
 <div class="kpi" id="kpi"></div>
@@ -97,6 +97,11 @@ button{font:600 14px Inter,sans-serif;padding:8px 12px;border-radius:8px;border:
 <h2>Je růst zavázané marže úspěch?</h2>
 <p class="sub">Algotech: zavázaná marže na příští rok ke stejnému dni proti tomu, o kolik loni vzrostly provozní náklady. Náklady 2025 a 2026 z Power BI (Helios, stejná definice jako model), ručně v konfiguraci.</p>
 <div class="cols" id="usp"></div>
+<h2>Po střediscích: dnes proti stejnému dni loni</h2>
+<p class="sub">Zavázaná marže a nevážený potenciál na příští rok po střediscích. Dnes = CRM k aktuálnímu dni, loni = snapshot výhledu CRM v Power BI ke stejnému dni o rok dřív (marže na rok <span id="slRok"></span>).</p>
+<div class="scroll"><table id="tbSL"></table></div>
+<div class="lg"><span><i style="background:var(--b2)"></i>Zavázaná loni</span><span><i style="background:var(--b)"></i>Zavázaná dnes</span></div>
+<p class="note" id="slNote"></p>
 <h2>Marže z CRM proti nákladům</h2>
 <p class="sub">Marže zakázek (výnosy − externí náklady v CRM) proti provozním nákladům. Expinit a SK vstupují jako hotová EBITDA a v tomto grafu nejsou.</p>
 <div class="chart" id="c2"><svg id="s2" height="300"></svg><div class="tip" id="t2"></div></div>
@@ -285,6 +290,18 @@ if(Z){
   Z.dep.forEach(x=>{td+=`<tr><td>${esc(x.n)}</td><td>${RN[x.e]}</td><td>${HM&&HM[x.n]?esc(HM[x.n]):'<span class="ph">mapování chybí</span>'}</td><td${cls(x.m)}>${M(x.m)}${x.e==='exp'?' <small title="bez nákladů">*</small>':''}</td><td>${x.m>0?Math.round(x.mr/x.m*100)+' %':'—'}</td><td>${x.e==='exp'?'—':Math.round(x.m/dm*100)+' %'}</td></tr>`});
   $('tbD').innerHTML=td+'</tbody>';
 }else{['rec','konc','tbTop','tbD'].forEach(id=>$(id).innerHTML='<p class="note">Data po zákaznících se načtou při příští aktualizaci.</p>')}
+
+{const SL=C.strediska_loni;if(SL&&SL.dep){const FN2={alg:'Algotech',myc:'MyCom',exp:'Expinit'},live={};(Z&&Z.dep||[]).forEach(x=>{live[x.n]=(live[x.n]||0)+x.m});
+ const rows=Object.entries(SL.dep).map(([n,v])=>{const z1=live[n]!=null?live[n]:v.z1*1e6;return{n,z0:v.z0*1e6,z1,p0:v.p0*1e6,p1:v.p1*1e6,e:n==='MyCom'?'myc':n==='EXPINIT'?'exp':'alg',lv:live[n]!=null}}).sort((a,b)=>(a.e>b.e?1:a.e<b.e?-1:0)||b.z1-a.z1);
+ const mx=Math.max(1,...rows.map(r=>Math.max(r.z0,r.z1))),dl=v=>`<span${cls(v)}>${v>=0?'+':''}${M(v)}</span>`,bar=r=>`<div style="width:180px"><div class="bar" style="width:${Math.max(0,r.z0/mx*100)}%;background:var(--b2);height:7px"></div><div class="bar" style="width:${Math.max(0,r.z1/mx*100)}%;background:var(--b);height:7px;margin-top:2px"></div></div>`;
+ let h=`<thead><tr><th>Středisko</th><th>Firma</th><th>Zavázaná loni</th><th>Zavázaná dnes</th><th>Změna</th><th style="text-align:left"></th><th>Potenciál loni</th><th>Potenciál ${esc(SL.d1)}</th><th>Změna</th></tr></thead><tbody>`;const T={};
+ rows.forEach(r=>{const t=T[r.e]=T[r.e]||{z0:0,z1:0,p0:0,p1:0};['z0','z1','p0','p1'].forEach(k=>t[k]+=r[k]);
+  h+=`<tr><td>${esc(r.n)}</td><td>${FN2[r.e]}</td><td>${M(r.z0)}</td><td>${M(r.z1)}${r.lv?'':' <small title="středisko dnes v CRM nemá zavázanou marži, bere se snapshot">*</small>'}</td><td>${dl(r.z1-r.z0)}</td><td style="text-align:left">${bar(r)}</td><td>${M(r.p0)}</td><td>${M(r.p1)}</td><td>${dl(r.p1-r.p0)}</td></tr>`});
+ const G={z0:0,z1:0,p0:0,p1:0};Object.entries(T).forEach(([e,t])=>{['z0','z1','p0','p1'].forEach(k=>G[k]+=t[k]);h+=`<tr style="color:var(--mut)"><td>Celkem ${FN2[e]}</td><td></td><td>${M(t.z0)}</td><td>${M(t.z1)}</td><td>${dl(t.z1-t.z0)}</td><td></td><td>${M(t.p0)}</td><td>${M(t.p1)}</td><td>${dl(t.p1-t.p0)}</td></tr>`});
+ h+=`<tr class="tot"><td>Skupina</td><td></td><td>${M(G.z0)}</td><td>${M(G.z1)}</td><td>${dl(G.z1-G.z0)}</td><td></td><td>${M(G.p0)}</td><td>${M(G.p1)}</td><td>${dl(G.p1-G.p0)}</td></tr></tbody>`;
+ $('tbSL').innerHTML=h;$('slRok').textContent=SL.rok0;
+ $('slNote').textContent=`Loni = snapshot k ${SL.d0}, potenciál dnes = snapshot k ${SL.d1} (${SL.zdroj}); zavázaná dnes se počítá živě z CRM. Expinit byl loni v CRM jen výjimečně a v CRM nemá náklady (marže = výnosy), jeho změna proto není skutečný růst. Zavázaná = vyfakturováno, dohad, vyhráno, před uzavřením.`;
+}else $('tbSL').innerHTML='<tr><td class="note">Srovnání se načte, až bude v konfiguraci snapshot po střediscích.</td></tr>'}
 const ro=new ResizeObserver(()=>render());ro.observe($('c1'));
 render();
 }
