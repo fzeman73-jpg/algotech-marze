@@ -98,7 +98,7 @@ button{font:600 14px Inter,sans-serif;padding:8px 12px;border-radius:8px;border:
 <p class="sub">Algotech: zavázaná marže na příští rok ke stejnému dni proti tomu, o kolik loni vzrostly provozní náklady. Náklady 2025 a 2026 z Power BI (Helios, stejná definice jako model), ručně v konfiguraci.</p>
 <div class="cols" id="usp"></div>
 <h2>Po střediscích: dnes proti stejnému dni loni</h2>
-<p class="sub">Zavázaná marže a nevážený potenciál na příští rok po střediscích. Dnes = CRM k aktuálnímu dni, loni = snapshot výhledu CRM v Power BI ke stejnému dni o rok dřív (marže na rok <span id="slRok"></span>).</p>
+<p class="sub">Kolik marže na následující rok máme zavázáno dnes proti tomu, kolik jsme měli ke stejnému dni loni (na rok <span id="slRok"></span>). Nejde o srovnání skutečnosti dvou let. Dnes = CRM k aktuálnímu dni, loni = snapshot výhledu CRM v Power BI.</p>
 <div class="scroll"><table id="tbSL"></table></div>
 <div class="lg"><span><i style="background:var(--b2)"></i>Zavázaná loni</span><span><i style="background:var(--b)"></i>Zavázaná dnes</span></div>
 <p class="note" id="slNote"></p>
@@ -294,7 +294,7 @@ if(Z){
 {const SL=C.strediska_loni;if(SL&&SL.dep){const FN2={alg:'Algotech',myc:'MyCom',exp:'Expinit'},live={};(Z&&Z.dep||[]).forEach(x=>{live[x.n]=(live[x.n]||0)+x.m});
  const rows=Object.entries(SL.dep).map(([n,v])=>{const z1=live[n]!=null?live[n]:v.z1*1e6;return{n,z0:v.z0*1e6,z1,p0:v.p0*1e6,p1:v.p1*1e6,e:n==='MyCom'?'myc':n==='EXPINIT'?'exp':'alg',lv:live[n]!=null}}).sort((a,b)=>(a.e>b.e?1:a.e<b.e?-1:0)||b.z1-a.z1);
  const mx=Math.max(1,...rows.map(r=>Math.max(r.z0,r.z1))),dl=v=>`<span${cls(v)}>${v>=0?'+':''}${M(v)}</span>`,bar=r=>`<div style="width:180px"><div class="bar" style="width:${Math.max(0,r.z0/mx*100)}%;background:var(--b2);height:7px"></div><div class="bar" style="width:${Math.max(0,r.z1/mx*100)}%;background:var(--b);height:7px;margin-top:2px"></div></div>`;
- let h=`<thead><tr><th>Středisko</th><th>Firma</th><th>Zavázaná loni</th><th>Zavázaná dnes</th><th>Změna</th><th style="text-align:left"></th><th>Potenciál loni</th><th>Potenciál ${esc(SL.d1)}</th><th>Změna</th></tr></thead><tbody>`;const T={};
+ let h=`<thead><tr><th>Středisko</th><th>Firma</th><th>Zavázaná loni<small class="py">k ${esc(SL.d0)}, na rok ${SL.rok0}</small></th><th>Zavázaná dnes<small class="py">dnes, na rok ${SL.rok0+1}</small></th><th>Změna</th><th style="text-align:left"></th><th>Potenciál loni<small class="py">k ${esc(SL.d0)}, na rok ${SL.rok0}</small></th><th>Potenciál dnes<small class="py">k ${esc(SL.d1)}, na rok ${SL.rok0+1}</small></th><th>Změna</th></tr></thead><tbody>`;const T={};
  rows.forEach(r=>{const t=T[r.e]=T[r.e]||{z0:0,z1:0,p0:0,p1:0};['z0','z1','p0','p1'].forEach(k=>t[k]+=r[k]);
   h+=`<tr><td>${esc(r.n)}</td><td>${FN2[r.e]}</td><td>${M(r.z0)}</td><td>${M(r.z1)}${r.lv?'':' <small title="středisko dnes v CRM nemá zavázanou marži, bere se snapshot">*</small>'}</td><td>${dl(r.z1-r.z0)}</td><td style="text-align:left">${bar(r)}</td><td>${M(r.p0)}</td><td>${M(r.p1)}</td><td>${dl(r.p1-r.p0)}</td></tr>`});
  const G={z0:0,z1:0,p0:0,p1:0};Object.entries(T).forEach(([e,t])=>{['z0','z1','p0','p1'].forEach(k=>G[k]+=t[k]);h+=`<tr style="color:var(--mut)"><td>Celkem ${FN2[e]}</td><td></td><td>${M(t.z0)}</td><td>${M(t.z1)}</td><td>${dl(t.z1-t.z0)}</td><td></td><td>${M(t.p0)}</td><td>${M(t.p1)}</td><td>${dl(t.p1-t.p0)}</td></tr>`});
