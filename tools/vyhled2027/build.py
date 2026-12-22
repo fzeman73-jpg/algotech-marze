@@ -119,6 +119,8 @@ ap.add_argument("--zak", nargs="+", help="dotaz D: zavazane 2027 po zakaznik x s
 ap.add_argument("--accounts", help="nazvy zakazniku: rows z Accounts (id, name)")
 ap.add_argument("--top-ids", type=int, help="jen vypis id top N zakazniku podle marze (pro dotaz na nazvy) a konec")
 ap.add_argument("--prev", help="rada snapshotu z Power BI (Doc vyhled2027_rok_predtim): marze roku pred tim ke stejnemu dni")
+ap.add_argument("--potdep", help="dotaz G: potencial 2027 po stredisko x typ (sum value_c) = potencial dnes v tabulce po strediscich")
+ap.add_argument("--rada", help="Doc vyhled2027_strediska_rada: denni rada po strediscich z Power BI (rok plneni o rok drive)")
 ap.add_argument("--snapshot", help="snapshot_<datum> z denni marze (Drive), blok next = kontrola souctu")
 a = ap.parse_args()
 if a.top_ids:
@@ -182,9 +184,48 @@ if a.prev:
                 "alg": {"z": v[0] * 1e6, "p": v[1] * 1e6}, "myc": {"z": v[2] * 1e6, "p": v[3] * 1e6}}
         print(f"rok pred tim: snapshot {best} (cil {cil}{', presne' if bd == cil else ', nejblizsi'}): Alg {v[0]:.1f}/{v[1]:.1f}, MyCom {v[2]:.1f}/{v[3]:.1f} M")
     else: print("POZOR prev: --stav nejde precist jako datum, srovnani vynechano")
+PDEP = None
+if a.potdep:
+    PDEP = {}
+    for r in rows(a.potdep):
+        d = r.get("imr_invoicingmilestonesrows_rc_revenuecosts_1_d_departments_id_c") or ""
+        v = float(r["sum_value_c"]); n_ = DEPT.get(d, "Neznámé středisko")
+        PDEP[n_] = PDEP.get(n_, 0.0) + (v if k(r, "type_c") in ("revenue", "Výnosový") else -v)
+    PDEP = {x: round(v) for x, v in PDEP.items()}
+    print("potencial po strediscich: " + ", ".join(f"{x} {v/1e6:.1f}" for x, v in sorted(PDEP.items(), key=lambda t: -t[1])))
+if a.rada:
+    import re as _re, datetime as _dt
+    raw = open(a.rada, encoding="utf-8").read()
+    raw = _re.sub(r'\\([\[\]\-_*&<>!#~])', r'\1', raw)
+    rd = json.loads(raw[raw.index("{"):raw.rindex("}") + 1])
+    m = _re.match(r"\s*(\d+)\.\s*(\d+)\.\s*(\d{4})", a.stav or "")
+    if m:
+        dnes = _dt.date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+        try: cil = dnes.replace(year=dnes.year - 1)
+        except ValueError: cil = dnes.replace(year=dnes.year - 1, day=28)
+        d0 = _dt.date.fromisoformat(rd["d0"]); ci = (cil - d0).days
+        den = min(rd["dny"], key=lambda i: (abs(i - ci), i > ci)); bd = d0 + _dt.timedelta(days=den)
+        sl = cfg.setdefault("strediska_loni", {"rok0": 2026, "zdroj": "Power BI, Výhledy - snapshot", "dep": {}})
+        sl["d0"] = f"{bd.day}. {bd.month}. {bd.year}"; sl["d1"] = a.stav
+        for nm, ser in rd["dep"].items():
+            z = p = 0
+            for i, zz, pp in ser:
+                if i > den: break
+                z, p = zz, pp
+            x = sl["dep"].setdefault(nm, {"z1": 0, "p1": 0}); x["z0"] = z / 10; x["p0"] = p / 10
+        print(f"strediska loni: snapshot {bd} (cil {cil}{', presne' if bd == cil else ', nejblizsi'}), {len(rd['dep'])} stredisek")
+        if abs((bd - cil).days) > 7: print("POZOR rada: nejblizsi snapshot je vic nez 7 dni od data o rok drive – doplnit radu z Power BI")
+    else: print("POZOR rada: --stav nejde precist jako datum, tabulka po strediscich zustava ze statickeho snapshotu")
 D = {"stav": a.stav, "prev": PREV, "alg": {"r": ar, "c": ac}, "myc": {"r": mr, "c": mc, "pot": mpot}, "exp": {"r": er, "c": ec, "pot": epot},
      "deals": dl, "zak": Z, "cfg": cfg}
 tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "template.html"), encoding="utf-8").read()
+SLC = cfg.get("strediska_loni")
+if SLC and PDEP is not None:  # potencial dnes zive z CRM (dotaz G)
+    for nm, x in SLC.get("dep", {}).items(): x["p1"] = round(PDEP.get(nm, 0) / 1e6, 2)
+    SLC["d1"] = a.stav
+    tpl = tpl.replace("potenciál dnes = snapshot k ${SL.d1} (${SL.zdroj}); zavázaná dnes se počítá živě z CRM.",
+                      "zdroj ${SL.zdroj}, stejný den o rok dřív (když snapshot chybí, nejbližší). Zavázaná i potenciál dnes se každé ráno počítají živě z CRM.")
+    tpl = tpl.replace('<th>Potenciál dnes<small class="py">k ${esc(SL.d1)}', '<th>Potenciál dnes<small class="py">dnes')
 html = tpl.replace("__DATA__", json.dumps(D, ensure_ascii=False, separators=(",", ":"))).replace("__STAV__", a.stav)
 open(a.out, "w", encoding="utf-8").write(html)
 print(f"OK {a.out} ({len(html)//1024} kB)")
